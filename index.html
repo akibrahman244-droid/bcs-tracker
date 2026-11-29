@@ -314,12 +314,23 @@ dialog{overscroll-behavior:contain}
 .btn[data-gs=in]{background:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,0) 55%),#3F6FD8!important;color:#fff!important;font-weight:700;padding:10px 18px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 
 /* v9: bottom-bar transparency + symmetric floating menu */
-.bbg{background:color-mix(in srgb,var(--page) calc(var(--nsol,0)*1%),transparent)!important;-webkit-backdrop-filter:blur(var(--nbl,14px)) saturate(1.5)!important;backdrop-filter:blur(var(--nbl,14px)) saturate(1.5)!important}
+.bbg{background:rgba(var(--brgb),var(--bt,.47))!important;-webkit-backdrop-filter:blur(var(--nbl,14px)) saturate(1.5)!important;backdrop-filter:blur(var(--nbl,14px)) saturate(1.5)!important}
 .bbg::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--nbg);opacity:var(--ngl,1);pointer-events:none}
 .bnw[popover]{position:fixed;inset:auto;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;padding:0;border:0;background:none;overflow:visible;width:auto;height:64px;color:inherit;pointer-events:none}
 @media(max-width:700px){
 #menu{left:20px!important;right:20px!important;top:calc(20px + env(safe-area-inset-top,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;height:auto!important;max-height:none!important}
 }
+/* v10: cards take only the height they need (masonry) + working bottom-bar transparency */
+:root{--brgb:237,241,248}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brgb:18,24,38}}
+:root[data-theme=dark]{--brgb:18,24,38}
+.grid{align-items:start}
+.grid>.card{align-self:start;content-visibility:visible;contain-intrinsic-size:none}
+.grid.mas{grid-auto-rows:2px;grid-auto-flow:row dense;row-gap:0!important}
+.week{align-items:start}
+@media(max-width:700px){.bnw .bnav button[aria-pressed=true]{background:var(--nlens),rgba(var(--brgb),var(--bt,.47))}}
+#menu input[type=range]{touch-action:none}
+#menu.peek{opacity:.16;transition:opacity .12s}#menu.peek::backdrop{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style></head><body>
 <div id="loader" role="status" aria-label="Loading"><div class="ld-card"><img src="loading-logo.png" alt="BCS Tracker" width="220" height="220" decoding="async" fetchpriority="high"></div><div class="ld-bar"></div></div>
 <script>(function(){var d=document.getElementById('loader');if(!d)return;
@@ -603,7 +614,7 @@ const FKEYS=FEATS.flatMap(g=>g.i.filter(x=>x[0][0]=='c').map(x=>x[0].slice(2)));
 S.off=S.off||{};S.ms=S.ms||'f';if(S.ws==null)S.ws=6;S.ap=Object.assign({th:'light',nt:50,bl:18,gl:'n',glow:1,ac:'teal',z:1,cp:0,bar:1},S.ap||{});
 function applyAp(){const a=S.ap,r=document.documentElement,b=document.body,o=S.off;if(!a.thm){if(a.th=='auto'||!a.th)a.th='light';a.thm=1}
  if(a.th=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',a.th);
- r.style.setProperty('--bl',a.bl+'px');if(AC[a.ac])r.style.setProperty('--teal',AC[a.ac]);else r.style.removeProperty('--teal');r.style.setProperty('--z',a.z);{const nt=a.nt==null?50:+a.nt;r.style.setProperty('--ngl',nt>50?1-(nt-50)/50*.85:1);r.style.setProperty('--nsol',nt<50?(50-nt)/50*92:0);r.style.setProperty('--nbl',(nt>50?14-(nt-50)/50*9:14)+'px')}
+ r.style.setProperty('--bl',a.bl+'px');if(AC[a.ac])r.style.setProperty('--teal',AC[a.ac]);else r.style.removeProperty('--teal');r.style.setProperty('--z',a.z);{const nt=a.nt==null?50:+a.nt,T=Math.min(1,Math.max(0,nt/100));r.style.setProperty('--bt',((1-T)*.96).toFixed(3));r.style.setProperty('--ngl',(1-T*.75).toFixed(3));r.style.setProperty('--nbl',(16-T*10).toFixed(1)+'px')}
  b.classList.toggle('noglow',!a.glow);b.classList.toggle('cp',!!a.cp);b.classList.toggle('nobar',!a.bar);b.classList.toggle('g1',a.gl=='c');b.classList.toggle('g2',a.gl=='f');
  b.classList.toggle('no-tips',!!o['x:tips']);b.classList.toggle('no-gh',!!o['x:gh'])}
 function fixTab(){if(S.off['e:p']&&S.off['e:w'])delete S.off['e:p'];const on=TABK.filter(k=>!S.off['t:'+k]);if(on.length&&!on.includes(S.tab))S.tab=on[0]}
@@ -649,15 +660,30 @@ $('#menu').addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.ap){S.ap[d.ap]=t.checked?1:0;return MS()}
  if(d.p){S[d.p]=t.type=='number'?(+t.value||0):t.value;if(d.p=='goal')S.goal=Math.max(10,S.goal||180);save();R()}});
 $('#menu').addEventListener('input',e=>{const t=e.target;if(t.dataset.r){S.ap[t.dataset.r]=+t.value;applyAp();save();const l=t.previousElementSibling.querySelector('small');if(l)l.textContent=t.value+(t.dataset.r=='nt'?'%':'px')}});
-(function(){const up=on=>{const w=document.querySelector('.bnw');if(!w||!w.showPopover)return;try{if(on){w.setAttribute('popover','manual');w.showPopover()}else{try{w.hidePopover()}catch(e){}w.removeAttribute('popover')}}catch(e){}};
-$('#menu').addEventListener('pointerdown',e=>{if(e.target.dataset&&e.target.dataset.r=='nt')up(1)});
+(function(){const m=$('#menu');let held=0;
+const up=on=>{if(!!on===!!held)return;held=on?1:0;const w=document.querySelector('.bnw');
+ if(w&&w.showPopover){try{if(on){w.setAttribute('popover','manual');w.showPopover()}else{try{w.hidePopover()}catch(e){}w.removeAttribute('popover')}}catch(e){}}
+ else m.classList.toggle('peek',!!on)};
+m.addEventListener('pointerdown',e=>{if(e.target.dataset&&e.target.dataset.r=='nt')up(1)});
 ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>addEventListener(ev,()=>up(0),true));
-$('#menu').addEventListener('close',()=>up(0))})();
+m.addEventListener('close',()=>up(0))})();
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sid){S.so=S.so||{};S.so[d.dataset.sid]=d.open}else if(d.dataset.gk){S.go=S.go||{};S.go[d.dataset.gk]=d.open}else return;save()},true);
 applyAp();
+/* masonry: every card gets just the height it needs, cards pack into the shortest free spot */
+let masRO=null;
+function masFit(c){const g=c.parentElement;if(!g||!g.classList.contains('grid'))return;
+ const cs=getComputedStyle(g),multi=cs.gridTemplateColumns.split(' ').filter(Boolean).length>1;
+ if(!multi){g.classList.remove('mas');c.style.gridRowEnd='';return}
+ g.classList.add('mas');
+ if(!g._k){const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:100px;width:1px;pointer-events:none';g.appendChild(p);g._k=(p.getBoundingClientRect().height/100)||1;p.remove()}
+ const row=parseFloat(cs.gridAutoRows)||2,gap=parseFloat(cs.columnGap)||14,h=c.getBoundingClientRect().height/g._k;
+ c.style.gridRowEnd=h<1?'':'span '+Math.max(1,Math.ceil((h+gap)/row))}
+function masonry(){if(masRO)masRO.disconnect();
+ if(!masRO&&window.ResizeObserver)masRO=new ResizeObserver(es=>es.forEach(e=>{e.target.parentElement&&(e.target.parentElement._k=0);masFit(e.target)}));
+ document.querySelectorAll('#m .grid').forEach(g=>{g._k=0;g.classList.add('mas');[...g.children].forEach(c=>{masFit(c);masRO&&masRO.observe(c)})})}
 function R(){fixTab();const t=S.tab;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));
  $('#hs').textContent=hsTxt();$('#exs').innerHTML=['p','w'].map(k=>`<button data-e="${k}" aria-pressed="${isOn(k)}"><span aria-hidden="true">${k=='p'?'📝':'✍️'}</span>${k=='p'?'Preli':'Written'}</button>`).join('');document.querySelector('.top h1').textContent=isOn('p')&&isOn('w')?'BCS Tracker':isOn('w')?'BCS Written Tracker':'BCS Prelim Tracker';$('#m').classList.toggle('wide',isOn('p')&&isOn('w'));
- $('#m').innerHTML=t=='today'?today():t=='prog'?progress():t=='cal'?cal():t=='syl'?syl():t=='guide'?guide():mockAll();tick();applyOff();lensTrack()}
+ $('#m').innerHTML=t=='today'?today():t=='prog'?progress():t=='cal'?cal():t=='syl'?syl():t=='guide'?guide():mockAll();tick();applyOff();masonry();lensTrack()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t],#th');if(!b)return;const a=b.dataset.a;
  if(b.id=='th'){const d=getComputedStyle(document.documentElement).colorScheme=='dark';S.ap.th=d?'light':'dark';applyAp();save();return}
  if(b.dataset.t){goTab(b.dataset.t);return}
