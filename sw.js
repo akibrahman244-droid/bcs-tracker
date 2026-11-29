@@ -1,5 +1,5 @@
 // BCS Tracker service worker: page = network first (short wait) then saved copy; other files = saved copy, refreshed in background.
-var CACHE = 'bcs-tracker-v10';
+var CACHE = 'bcs-tracker-v12';
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'favicon-64.png', 'loading-logo.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
