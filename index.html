@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>BCS Tracker</title><text y=%27.9em%27 font-size=%2790%27>📚</text></svg>">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>BCS Tracker</title>
+<link rel="preload" as="image" href="loading-logo.png">
 <meta name="theme-color" content="#DDE6F5">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="BCS Tracker">
 <meta name="description" content="BCS preparation tracker">
@@ -232,24 +233,24 @@ body::before{filter:none!important;background:radial-gradient(circle at 12% 18%,
 #installTop .il{display:block;max-width:0;opacity:0;white-space:nowrap;font-size:12.5px;font-weight:700;transition:max-width .5s ease,opacity .3s ease}
 #installTop.txt{padding:0 14px}#installTop.txt .il{max-width:110px;opacity:1}#installTop.txt svg{width:0;opacity:0}
 @keyframes ihIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-#loader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--page);opacity:1;transition:opacity .5s ease,visibility .5s ease}
+#loader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 50% at 15% 8%,rgba(63,156,141,.55),transparent 65%),radial-gradient(55% 50% at 95% 18%,rgba(111,130,168,.6),transparent 65%),radial-gradient(60% 50% at 70% 100%,rgba(194,80,106,.35),transparent 65%),var(--gl2);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);opacity:1;transition:opacity .3s ease,visibility .3s ease}
 #loader.hide{opacity:0;visibility:hidden;pointer-events:none}
-#loader img{width:min(62vw,300px);height:auto;display:block;animation:ldIn .7s ease both}
-#loader img{border-radius:22%;box-shadow:0 18px 40px rgba(20,30,60,.22)}
-#loader .ld-bar{position:absolute;left:50%;bottom:calc(9% + env(safe-area-inset-bottom));width:96px;height:3px;margin-left:-48px;border-radius:3px;background:var(--line);overflow:hidden}
-#loader .ld-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:3px;background:var(--teal);animation:ldBar 1.1s ease-in-out infinite}
+#loader .ld-card{position:relative;overflow:hidden;padding:clamp(16px,5vw,26px);border-radius:36px;background:var(--gl);border:1px solid var(--gbd);box-shadow:0 24px 64px var(--sh),inset 0 1px 0 rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:ldIn .45s ease both}
+#loader .ld-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-120%);animation:ldShine 1.4s ease-in-out infinite}
+#loader img{width:min(48vw,220px);height:auto;display:block;border-radius:24%}
+#loader .ld-bar{position:absolute;left:50%;bottom:calc(9% + env(safe-area-inset-bottom));width:110px;height:4px;margin-left:-55px;border-radius:4px;background:var(--gl2);border:1px solid var(--gbd);overflow:hidden}
+#loader .ld-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:4px;background:var(--teal);animation:ldBar .9s ease-in-out infinite}
+@keyframes ldShine{to{transform:translateX(320%)}}
 @keyframes ldIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@keyframes ldBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-@media(prefers-reduced-motion:reduce){#loader img,#loader .ld-bar::after,#installTop{animation:none}}
+@media(prefers-reduced-motion:reduce){#loader .ld-card,#loader .ld-card::after,#loader .ld-bar::after,#installTop{animation:none}}
 </style></head><body>
-<div id="loader" role="status" aria-label="Loading"><img data-src="loading-logo.png" alt="BCS Tracker" width="300" height="300"><div class="ld-bar"></div></div>
+<div id="loader" role="status" aria-label="Loading"><div class="ld-card"><img src="loading-logo.png" alt="BCS Tracker" width="220" height="220" decoding="async" fetchpriority="high"></div><div class="ld-bar"></div></div>
 <script>(function(){var d=document.getElementById('loader');if(!d)return;
 try{var s=JSON.parse(localStorage.getItem('bcs-tracker-v1')||'{}'),th=s.ap&&s.ap.th;if(th=='dark'||th=='light')document.documentElement.setAttribute('data-theme',th);else if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark')}catch(e){}
 var sa=false;try{sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
-if(sa){d.parentNode.removeChild(d);return}
-var li=d.querySelector('img[data-src]');if(li)li.src=li.getAttribute('data-src');
-var t0=Date.now();function hide(){if(d.classList.contains('hide'))return;d.classList.add('hide');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},700)}
-function done(){setTimeout(hide,Math.max(0,1100-(Date.now()-t0)))}
-if(document.readyState==='complete')done();else addEventListener('load',done);setTimeout(hide,5000)})();</script>
+var t0=Date.now();function hide(){if(d.classList.contains('hide'))return;d.classList.add('hide');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},400)}
+function done(){setTimeout(hide,Math.max(0,400-(Date.now()-t0)))}
+if(document.readyState!=='loading')done();else addEventListener('DOMContentLoaded',done);setTimeout(hide,2500)})();</script>
 <header class="top"><div><h1>BCS Prelim Tracker</h1><div class="sub" id="hs"></div></div>
 <div class="ctrls"><div class="seg" id="tabs"><button data-t="today">Today</button><button data-t="cal">Calendar</button><button data-t="syl">Syllabus</button><button data-t="prog">Progress</button><button data-t="mock">Mocks</button><button data-t="guide">BCS Guide</button></div><button class="btn ham" id="installTop" type="button" aria-label="Install app" title="Install app" hidden><span class="il">Install app</span><svg class="ic-phone" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M12 7.5v6m0 0-2.5-2.5M12 13.5l2.5-2.5M10 18h4"/></svg><svg class="ic-desk" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M9 20h6M12 16v4M12 7v4.5m0 0-2-2m2 2 2-2"/></svg></button><button class="btn ham" id="th" aria-label="Dark / light mode"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button><button class="btn ham" id="mb" aria-label="Menu and settings"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="2.2" rx="1.1"/><rect x="4" y="10.9" width="16" height="2.2" rx="1.1"/><rect x="4" y="15.8" width="16" height="2.2" rx="1.1"/></svg></button></div></header>
 <main id="m"></main>
