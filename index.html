@@ -283,6 +283,26 @@ dialog:not(#menu){background:var(--gsheen),var(--pane)!important;border:1px soli
 dialog:not(#menu) .dh{background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),rgba(94,114,160,.78)}
 
 .chip,.ev{border-left:5px solid var(--c)!important}
+
+/* v6: page must never drift sideways */
+html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
+#m{touch-action:pan-y}
+#m [style*="overflow-x"],.msg,.cv2{touch-action:pan-x pan-y}
+
+/* v7: menu sheet stays put (no drifting, no sideways scroll, page behind locked) */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden!important;overscroll-behavior:none}
+dialog{overscroll-behavior:contain}
+#menu{-webkit-backdrop-filter:blur(22px) saturate(1.7)!important;backdrop-filter:blur(22px) saturate(1.7)!important}
+#mb2{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-width:0}
+#menu *{min-width:0}
+#menu .mr,#menu .acct,#menu .exs,#menu textarea,#menu .opts{max-width:100%}
+#menu .mr input[type=date],#menu .mr input[type=number]{max-width:46%}
+#menu textarea{resize:none}
+#menu .msg{overscroll-behavior-x:contain}
+@media(max-width:700px){
+#menu{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0!important;width:100%;max-width:100%;height:min(86dvh,calc(100dvh - 24px - env(safe-area-inset-top,0px)));border-radius:26px 26px 0 0}
+#mb2{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+}
 </style></head><body>
 <div id="loader" role="status" aria-label="Loading"><div class="ld-card"><img src="loading-logo.png" alt="BCS Tracker" width="220" height="220" decoding="async" fetchpriority="high"></div><div class="ld-bar"></div></div>
 <script>(function(){var d=document.getElementById('loader');if(!d)return;
@@ -400,13 +420,15 @@ async function mergeRemote(){try{const snap=await FB.getDoc(FB.docRef);const d=s
  SYNC.st='on'}catch(e){SYNC.st='err'}if($('#menu').open)renderMenu()}
 async function initSync(){if(!fbOn()){SYNC.st='nocfg';return}
  try{const V='10.12.2',G='https://www.gstatic.com/firebasejs/'+V+'/';
- const [A,Au,Fs]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')]);
- const app=A.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app),fs=Fs.getFirestore(app);
- FB={auth,Au,getDoc:Fs.getDoc,setDoc:Fs.setDoc};
+ const [A,Au]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js')]);
+ const app=A.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app);let Fs=null,fs=null;
+ FB={auth,Au};SYNC.st='off';if($('#menu').open)renderMenu();
  Au.onAuthStateChanged(auth,async u=>{if(!u){SYNC.me=null;SYNC.ref=null;SYNC.st='off';if($('#menu').open)renderMenu();return}
-  SYNC.me={id:u.uid,name:u.displayName||'',email:u.email||''};FB.docRef=Fs.doc(fs,'users',u.uid);
-  SYNC.ref={set:d=>Fs.setDoc(FB.docRef,d)};await mergeRemote()});
- Au.getRedirectResult(auth).catch(e=>{const m=gErr(e);if(m)gSay(m)})}catch(e){SYNC.st='err'}}
+  SYNC.me={id:u.uid,name:u.displayName||'',email:u.email||''};
+  try{if(!Fs){Fs=await import(G+'firebase-firestore.js');fs=Fs.getFirestore(app);FB.getDoc=Fs.getDoc;FB.setDoc=Fs.setDoc}
+   FB.docRef=Fs.doc(fs,'users',u.uid);SYNC.ref={set:d=>Fs.setDoc(FB.docRef,d)};await mergeRemote()}
+  catch(e){SYNC.st='err';if($('#menu').open)renderMenu()}});
+ Au.getRedirectResult(auth).catch(e=>{const m=gErr(e);if(m)gFail(m)})}catch(e){SYNC.st='err'}}
 const gErr=e=>{const c=(e&&e.code)||'';
  if(c=='auth/popup-closed-by-user'||c=='auth/cancelled-popup-request'||c=='auth/user-cancelled')return '';
  if(c=='auth/unauthorized-domain')return 'This website address is not allowed yet. Open Firebase > Authentication > Settings > Authorized domains and add: '+location.hostname;
@@ -415,13 +437,14 @@ const gErr=e=>{const c=(e&&e.code)||'';
  if(c=='auth/web-storage-unsupported'||c=='auth/operation-not-supported-in-this-environment')return 'This browser blocks sign-in here. Open the site in Chrome and try again.';
  return 'Sign-in failed'+(c?' ('+c+')':'')+'. Reload the page and try again.'};
 const gSay=m=>{mmsg=m;if($('#menu').open)renderMenu()};
+const gFail=m=>{gSay(m);setTimeout(()=>{try{alert(m)}catch(e){}},60)};
 async function gSign(){
  if(!FB){if(SYNC.st=='err')initSync();gSay(SYNC.st=='err'?'Could not load Google sign-in (slow or no internet). Retrying: wait a few seconds, then tap Sign in again.':'Sign-in is still loading. Wait a few seconds, then tap Sign in again.');return}
  const P=new FB.Au.GoogleAuthProvider();P.setCustomParameters({prompt:'select_account'});
  try{await FB.Au.signInWithPopup(FB.auth,P);gSay('')}
  catch(e){const c=(e&&e.code)||'';
-  if(c=='auth/popup-blocked'){gSay('Popup was blocked, opening Google in this tab...');try{await FB.Au.signInWithRedirect(FB.auth,P)}catch(e2){gSay(gErr(e2))}return}
-  gSay(gErr(e))}}
+  if(c=='auth/popup-blocked'){gSay('Popup was blocked, opening Google in this tab...');try{await FB.Au.signInWithRedirect(FB.auth,P)}catch(e2){gFail(gErr(e2))}return}
+  const m=gErr(e);if(m)gFail(m);else gSay('')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(!b)return;if(b.dataset.gs=='in')gSign();else if(FB){clearTimeout(SYNC.tm);FB.Au.signOut(FB.auth)}});
 const $=s=>document.querySelector(s),dk=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())},td=()=>dk(new Date());
 const col=s=>`hsl(${s.h} 45% 55%)`;
@@ -588,7 +611,7 @@ ${swa('cp','Compact layout','Tighter spacing, more on screen')}${cpv()}${swa('ba
  else if(S.ms=='p'){h=`<div class="mr"><span>Prelim exam date</span><input type="date" data-p="exam" value="${S.exam}"></div><div class="mr"><span>Written exam date</span><input type="date" data-p="wexam" value="${S.wexam||''}"></div><div class="mr col"><span>Written cadre <small>decides which written subjects show</small></span>${opts('wc',[['g','General'],['t','Technical'],['b','Both']],S.wc||'g')}</div><div class="mr"><span>Daily goal <small>minutes</small></span><input type="number" data-p="goal" value="${S.goal}"></div><div class="mr"><span>Target score <small>out of 200</small></span><input type="number" data-p="target" value="${S.target}"></div><div class="mr"><span>Negative marking <small>per wrong answer</small></span><input type="number" step=".05" data-p="pen" value="${S.pen}"></div>
 <div class="mr col"><span>Week starts on</span>${opts('ws',[[6,'Sat'],[0,'Sun'],[1,'Mon']],S.ws)}</div><div class="mr col"><span>Calendar opens in</span>${opts('cv',[['w','Week'],['m','Month']],S.cv)}</div>`}
  else{const ab=(id,l)=>`<button class="btn danger" data-act="${id}">${armed==id?'Tap again to confirm':l}</button>`;
-  const me=SYNC.me||{},nm=me.name||me.email||'',em=me.email||'';h=`${mmsg?`<div class="tip" style="margin:0 0 8px">${mmsg}</div>`:''}<div class="mr col"><span>Account &amp; Sync</span><div class="acct"><div class="av">${SYNC.ref?E((nm||'U')[0].toUpperCase()):'☁'}</div><div>${SYNC.ref?`<b>${E(nm||'Signed in')}</b>${em&&em!=nm?`<small>${E(em)}</small>`:''}<span class="syn">${SYNC.st=='on'?'● Synced across devices':'● Sync error, retrying'}</span>`:`<b>Not signed in</b><small>${SYNC.st=='nocfg'?'Firebase config not set yet (see README).':'Sign in with Gmail to keep the same data on every device.'}</small><span class="syn off">● This device only</span>`}</div></div><div class="opts">${SYNC.ref?'<button class="btn" data-gs="out">Sign out</button>':(SYNC.st=='nocfg'?'':'<button class="btn p" data-gs="in">Sign in with Google</button>')}</div></div><div class="mr col"><span>Backup <small>Copy this text and keep it safe. Data lives only in this browser.</small></span><textarea id="bk" rows="3" readonly>${E(bk())}</textarea><div class="opts"><button class="btn" data-act="copy">Copy backup</button></div></div>
+  const me=SYNC.me||{},nm=me.name||me.email||'',em=me.email||'';h=`${mmsg?`<div class="tip" style="margin:0 0 8px">${mmsg}</div>`:''}<div class="mr col"><span>Account &amp; Sync</span><div class="acct"><div class="av">${SYNC.ref?E((nm||'U')[0].toUpperCase()):'☁'}</div><div>${SYNC.ref?`<b>${E(nm||'Signed in')}</b>${em&&em!=nm?`<small>${E(em)}</small>`:''}<span class="syn">${SYNC.st=='on'?'● Synced across devices':'● Sync error, retrying'}</span>`:`<b>Not signed in</b><small>${SYNC.st=='nocfg'?'Firebase config not set yet (see README).':'Sign in with Gmail to keep the same data on every device.'}</small><span class="syn off">● This device only</span>`}</div></div><div class="opts">${SYNC.ref?'<button class="btn" data-gs="out">Sign out</button>':(SYNC.st=='nocfg'?'':'<button class="btn p" data-gs="in">'+(FB?'Sign in with Google':'Loading sign-in...')+'</button>')}</div></div><div class="mr col"><span>Backup <small>Copy this text and keep it safe. Data lives only in this browser.</small></span><textarea id="bk" rows="3" readonly>${E(bk())}</textarea><div class="opts"><button class="btn" data-act="copy">Copy backup</button></div></div>
 <div class="mr col"><span>Restore <small>Paste a backup here</small></span><textarea id="rs" rows="3" placeholder="Paste backup text"></textarea><div class="opts"><button class="btn p" data-act="restore">Restore</button></div></div>
 <div class="mg"><span>Reset parts</span></div><div class="opts" style="gap:8px">${ab('rst-st','Topic progress')}${ab('rst-log','Study log')}${ab('rst-ev','Calendar items')}${ab('rst-mk','Mock tests')}${ab('rst-all','Erase everything')}</div>`}
  $('#mb2').innerHTML=h;$('#mb2').scrollTop=sc}
@@ -647,17 +670,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t
 document.addEventListener('change',e=>{const i=e.target.id;if(i=='se')S.exam=e.target.value;else if(i=='sw')S.wexam=e.target.value;else if(i=='sg')S.goal=Math.max(10,+e.target.value||180);else if(i=='st')S.target=+e.target.value||120;else return;save();R()});
 const TABS=()=>TABK.filter(k=>!S.off['t:'+k]);
 function goTab(t,dir){if(t==S.tab)return;const L=TABS();if(dir==null)dir=L.indexOf(t)>L.indexOf(S.tab)?1:-1;S.tab=t;R();clearTimeout(goTab.tm);goTab.tm=setTimeout(save,500);const m=$('#m');m.classList.remove('inR','inL');void m.offsetWidth;m.classList.add(dir>0?'inR':'inL');window.scrollTo(0,0)}
-(function(){const m=$('#m');let x0,y0,t0,dx=0,drag=0,ok=0,raf=0,rr=1;
+(function(){let x0,y0,t0,dx=0,dy=0,drag=0,ok=0;
 const blocked=t=>!t.closest||t.closest('table,input,textarea,select,dialog,[style*="overflow-x"]')||document.querySelector('dialog[open]');
-document.addEventListener('touchstart',e=>{if(e.touches.length!=1||blocked(e.target)){ok=0;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();dx=0;drag=0;ok=1;m.style.transition='none'},{passive:true});
-document.addEventListener('touchmove',e=>{if(!ok)return;const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
- if(!drag){if(Math.abs(ay)>12&&Math.abs(ay)>Math.abs(ax)){ok=0;return}if(Math.abs(ax)>14&&Math.abs(ax)>Math.abs(ay)*1.4){drag=1;m.style.willChange='transform'}else return}
- const L=TABS(),i=L.indexOf(S.tab),r=(ax>0&&i<=0)||(ax<0&&i>=L.length-1)?.22:1;dx=ax;
- if(!raf){raf=requestAnimationFrame(()=>{raf=0;m.style.transform=`translate3d(${dx*.5*rr}px,0,0)`})}rr=r},{passive:true});
-const end=()=>{if(!ok||!drag){m.style.transition='';ok=0;return}ok=0;setTimeout(()=>{m.style.willChange=''},450);const L=TABS(),i=L.indexOf(S.tab),v=Math.abs(dx)/Math.max(Date.now()-t0,1),n=dx<0?i+1:i-1,go=(Math.abs(dx)>70||(v>.5&&Math.abs(dx)>35))&&n>=0&&n<L.length;
- if(go){m.style.transition='none';m.style.transform='';m.style.opacity='';goTab(L[n],dx<0?1:-1)}
- else{m.style.transition='transform .18s ease-out';m.style.transform='';m.style.opacity='';setTimeout(()=>m.style.transition='',220)}};
-document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
+document.addEventListener('touchstart',e=>{if(e.touches.length!=1||blocked(e.target)){ok=0;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();dx=0;dy=0;drag=0;ok=1},{passive:true});
+document.addEventListener('touchmove',e=>{if(!ok)return;const t=e.touches[0];dx=t.clientX-x0;dy=t.clientY-y0;if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*.7)ok=0;else if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.8)drag=1},{passive:true});
+const end=()=>{if(!ok||!drag){ok=0;return}ok=0;const L=TABS(),i=L.indexOf(S.tab),v=Math.abs(dx)/Math.max(Date.now()-t0,1),n=dx<0?i+1:i-1;if((Math.abs(dx)>80||(v>.6&&Math.abs(dx)>55))&&Math.abs(dx)>Math.abs(dy)*1.8&&n>=0&&n<L.length)goTab(L[n],dx<0?1:-1)};
+document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',()=>{ok=0},{passive:true});
 document.addEventListener('keydown',e=>{if(!e.target.closest||e.target.closest('input,textarea,select')||document.querySelector('dialog[open]'))return;const L=TABS(),i=L.indexOf(S.tab);if(e.key=='ArrowRight'&&i<L.length-1)goTab(L[i+1],1);else if(e.key=='ArrowLeft'&&i>0)goTab(L[i-1],-1)})})();
 $('#exs').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e,o=S.off;if(isOn(k)){if(!isOn(k=='p'?'w':'p')){b.classList.add('nope');setTimeout(()=>b.classList.remove('nope'),420);return}o['e:'+k]=true}else delete o['e:'+k];save();R();if($('#menu').open)renderMenu()});
 const cpv=()=>{const c=!!(S.ap||{}).cp,u='<u></u>';return `<div class="cv2" aria-hidden="true"><div class="${c?'':'on'}"><span class="m n"><b></b>${u.repeat(3)}</span>Normal<small>Roomy, easy to tap</small></div><div class="${c?'on':''}"><span class="m c"><b></b>${u.repeat(5)}</span>Compact<small>More on screen</small></div></div>`};
