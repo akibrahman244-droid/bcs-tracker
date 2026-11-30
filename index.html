@@ -481,7 +481,7 @@ const sub=id=>SUB.find(s=>s.id==id);
 const mins=d=>S.log.filter(l=>l.d==d).reduce((a,l)=>a+l.m,0);
 function streak(){let n=0,d=new Date();if(!mins(dk(d)))d.setDate(d.getDate()-1);while(mins(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
 function daysLeft(k){const e=k=='w'?S.wexam:S.exam;return e?Math.ceil((new Date(e+'T00:00')-new Date(td()+'T00:00'))/864e5):null}
-function phase(k){const n=daysLeft(k);if(n==null)return['Set exam date','Pick your exam date below so I can plan phases for you.'];
+function phase(k){const n=daysLeft(k);if(n==null)return['Set exam date','Pick your exam date here so I can plan phases for you.'];
  if(n<=0)return['Exam time','Best of luck!'];if(n>90)return['Phase 1: Foundation','Cover every topic once, starting from the basics. Do not worry about speed yet.'];
  if(n>30)return['Phase 2: Practice','Solve topic-wise MCQs, make short notes, finish the remaining topics.'];return['Phase 3: Mock & revise','Full timed mocks, review wrong answers, revise short notes daily.']}
 function focus(L){const sc=L.map(s=>({s,v:s.m*(1-prog(s))*(1+.5*(BIG.includes(s.id)?1:0))}));
@@ -495,7 +495,7 @@ function today(){const n=daysLeft(),tm=mins(td()),ph=phase(),tot=cov(AS());
  const cells=[...Array(28)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-27+i);const v=mins(dk(d));return`<i title="${dk(d)}: ${v} min" style="${v?`background:var(--teal);opacity:${Math.min(1,.3+v/S.goal*.7)}`:''}"></i>`}).join('');
  const r=S.run;
  return`<div class="grid">
-<div class="card t"><h2>Countdown</h2><div class="bd">${exGroups((L,k)=>{const n=daysLeft(k),ph=phase(k);return`<div class="row"><div><div class="big">${n==null?'–':Math.max(n,0)}</div><div class="mut">days left</div></div><div class="mut" style="flex:1"><span class="pill">${ph[0]}</span><br>${ph[1]}</div></div>`})}</div></div>
+<div class="card t"><h2>Countdown</h2><div class="bd">${exGroups((L,k)=>{const n=daysLeft(k),ph=phase(k);return`<div class="row"><div><div class="big">${n==null?'–':Math.max(n,0)}</div><div class="mut">days left</div></div><div class="mut" style="flex:1"><span class="pill">${ph[0]}</span><br>${ph[1]}</div></div><label style="margin-top:8px">Exam date<input type="date" id="${k=='w'?'cw':'ce'}" value="${(k=='w'?S.wexam:S.exam)||''}"></label>`})}</div></div>
 <div class="card"><h2>Today</h2><div class="bd row">${ring(tm/S.goal,'var(--teal)')}<div><div class="big">${tm}<span class="mut"> / ${S.goal} min</span></div><div class="mut">🔥 ${streak()} day streak</div><div class="mut">Syllabus covered: ${covTxt()}</div></div></div></div>
 ${plan()}<div class="card"><h2>Study timer</h2><div class="bd">${r?`<div class="mut">Studying ${sub(r.s).n}</div><div class="tm" id="tm">00:00</div><div class="row" style="margin-top:8px"><button class="btn p" data-a="stop">Stop &amp; save</button><button class="btn" data-a="drop">Discard</button></div>`:
  `<div class="mut" style="margin-bottom:8px">Tap a subject to start the timer</div><div class="chips">${chipsAll()}</div>`}</div></div>
@@ -503,7 +503,7 @@ ${plan()}<div class="card"><h2>Study timer</h2><div class="bd">${r?`<div class="
 <div class="card"><h2>Last 7 days</h2><div class="bd"><div class="wk">${wk.map(w=>`<div><span>${w[1]||''}</span><i style="height:${w[1]/mx*70}px"></i>${w[0]}</div>`).join('')}</div></div></div>
 <div class="card"><h2>Last 28 days</h2><div class="bd"><div class="hm">${cells}</div></div></div>
 <div class="card"><h2>Add time manually</h2><div class="bd f"><label>Subject<select id="ms">${AS().map(s=>`<option value="${s.id}">${s.n}</option>`).join('')}</select></label><label>Minutes<input id="mm" type="number" min="1" value="30"></label><button class="btn p" data-a="addm" style="align-self:end">Add</button></div></div>
-<div class="card"><h2>Settings</h2><div class="bd f">${isOn('p')?`<label>Prelim exam date<input type="date" id="se" value="${S.exam}"></label>`:''}${isOn('w')?`<label>Written exam date<input type="date" id="sw" value="${S.wexam||''}"></label>`:''}<label>Daily goal (min)<input type="number" id="sg" value="${S.goal}"></label><label>Target score<input type="number" id="st" value="${S.target}"></label></div></div></div>`}
+<div class="card"><h2>Settings</h2><div class="bd f"><label>Daily goal (min)<input type="number" id="sg" value="${S.goal}"></label><label>Target score<input type="number" id="st" value="${S.target}"></label></div></div></div>`}
 const EXB=a=>`<div class="ct" style="margin-bottom:10px"><button class="btn" data-a="${a}" data-v="1">Expand all</button><button class="btn" data-a="${a}" data-v="0">Collapse all</button></div>`;
 function syl(){return EXB('sx')+exGroups(L=>L.map(s=>`<details class="sub-c" data-sid="${s.id}" style="--c:${col(s)}" ${(S.so||{})[s.id]?'open':''}><summary class="sh"><div style="flex:none"><b>${s.n}</b><div class="mut">${s.m} marks · ${s.n2} topics</div></div><div class="bar" style="--c:${col(s)}"><i style="width:${prog(s)*100}%"></i></div><b>${Math.round(prog(s)*100)}%</b></summary><div class="tip">💡 ${s.tip}</div><div class="tp">${s.t.map((t,i)=>{if(t[0]=='#')return`<div class="gh">${t.slice(1)}</div>`;const l=S.st[s.id+i]||0;return`<button class="tl" data-a="lv" data-k="${s.id+i}"><span class="dot l${l}">${LV[l]}</span>${t}</button>`}).join('')}</div></details>`).join(''))+'<div class="mut">Tap a topic to move it: Not started → Learning → Learnt → Revised.</div>'}
 const sc=m=>m.r-m.w*S.pen;
@@ -712,7 +712,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t
    [0,1].forEach(j=>{const s=fo[k++%fo.length],n=pt[s.id]=(pt[s.id]||0)+1,tp=un[s.id][n-1];S.ev.push({id:uid(),ti:'Study '+s.n+(tp?': '+tp:''),ty:'Study',d,sb:s.id,a:1,dn:0,n:'~'+half+' min · '+(j?'then practise MCQs':'learn the topic')})})}}}
   if(a=='delk')S.mocks.splice(+b.dataset.i,1);
  const y=window.scrollY;save();R();window.scrollTo(0,y)});
-document.addEventListener('change',e=>{const i=e.target.id;if(i=='se')S.exam=e.target.value;else if(i=='sw')S.wexam=e.target.value;else if(i=='sg')S.goal=Math.max(10,+e.target.value||180);else if(i=='st')S.target=+e.target.value||120;else return;save();R()});
+document.addEventListener('change',e=>{const i=e.target.id;if(i=='se'||i=='ce')S.exam=e.target.value;else if(i=='sw'||i=='cw')S.wexam=e.target.value;else if(i=='sg')S.goal=Math.max(10,+e.target.value||180);else if(i=='st')S.target=+e.target.value||120;else return;save();R()});
 const TABS=()=>TABK.filter(k=>!S.off['t:'+k]);
 function goTab(t,dir){if(t==S.tab)return;const L=TABS();if(dir==null)dir=L.indexOf(t)>L.indexOf(S.tab)?1:-1;S.tab=t;R();clearTimeout(goTab.tm);goTab.tm=setTimeout(save,500);const m=$('#m');m.classList.remove('inR','inL');void m.offsetWidth;m.classList.add(dir>0?'inR':'inL');window.scrollTo(0,0)}
 (function(){let x0,y0,t0,dx=0,dy=0,drag=0,ok=0;
