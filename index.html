@@ -496,7 +496,9 @@ async function initSync(){if(!fbOn()){SYNC.st='nocfg';return}
  Au.onAuthStateChanged(auth,async u=>{if(!u){SYNC.me=null;SYNC.ref=null;SYNC.st='off';if($('#menu').open)renderMenu();return}
   SYNC.me={id:u.uid,name:u.displayName||'',email:u.email||''};
   try{if(!Fs){Fs=await import(G+'firebase-firestore.js');fs=Fs.getFirestore(app);FB.getDoc=Fs.getDoc;FB.setDoc=Fs.setDoc}
-   FB.docRef=Fs.doc(fs,'users',u.uid);SYNC.ref={set:d=>Fs.setDoc(FB.docRef,d)};await mergeRemote()}
+   FB.docRef=Fs.doc(fs,'users',u.uid);SYNC.ref={set:d=>Fs.setDoc(FB.docRef,d)};await mergeRemote();
+   /* live updates: changes made in the Daily Planner (or another device) appear here by themselves */
+   if(FB.unsub)FB.unsub();FB.unsub=Fs.onSnapshot(FB.docRef,snap=>{try{if(snap.metadata.hasPendingWrites||!snap.exists())return;const d=snap.data();if(d&&d.j&&(d.t||0)>(S._t||0)){const o=JSON.parse(d.j);Object.assign(S,o);S.run=o.run||null;localStorage.setItem(K,d.j);applyAp();R()}}catch(e){}},()=>{})}
   catch(e){SYNC.st='err';if($('#menu').open)renderMenu()}});
  Au.getRedirectResult(auth).catch(e=>{const m=gErr(e);if(m)gFail(m)})}catch(e){SYNC.st='err'}}
 const gErr=e=>{const c=(e&&e.code)||'';
